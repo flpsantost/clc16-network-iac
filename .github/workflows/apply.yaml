@@ -16,6 +16,7 @@ jobs:
     name: 'Apply Changes'
     runs-on: ubuntu-latest
     environment: production
+
     defaults:
       run:
         shell: bash
