@@ -1,5 +1,6 @@
 name: Deploy Infrastructure
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
@@ -12,15 +13,37 @@ env:
   AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
 
 jobs:
+  Checkov:
+    name: 'Check TF Vuls'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install Checkov
+        run: pip install checkov
+
+      - name: Run Checkov
+        # --soft-fail mostra os achados no log sem bloquear o Apply.
+        # Para bloquear o Apply quando houver falha, remova o --soft-fail.
+        run: checkov -d . --framework terraform --compact --soft-fail
+
   Apply:
     name: 'Apply Changes'
     runs-on: ubuntu-latest
     environment: production
+    needs: Checkov
 
     defaults:
       run:
         shell: bash
-        
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -32,6 +55,6 @@ jobs:
 
       - name: Terraform Init
         run: terraform init
-        
+
       - name: Terraform Apply
         run: terraform apply --auto-approve
